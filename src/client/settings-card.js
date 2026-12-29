@@ -94,6 +94,22 @@ function SettingsCard() {
       h('label', { className: 'ab-switch' },
         h('input', {
           type: 'checkbox',
+          checked: g.directPlan !== false,
+          onChange: e => doSave({ directPlan: e.target.checked }),
+        }),
+        h('span', null, '发消息直达 agy 规划编排（自动遵守 DSH 指令、安全调用 DSH 只读工具，编排完交由 DSH 所选模型执行）'),
+      ),
+      h('label', { className: 'ab-switch' },
+        h('input', {
+          type: 'checkbox',
+          checked: g.allowPlanDshWrite === true,
+          onChange: e => doSave({ allowPlanDshWrite: e.target.checked }),
+        }),
+        h('span', null, '【安全开关·默认关】允许 agy 在规划阶段调用 DSH 的写入 / 命令类敏感工具'),
+      ),
+      h('label', { className: 'ab-switch' },
+        h('input', {
+          type: 'checkbox',
           checked: g.allowBrainExecute !== false,
           onChange: e => doSave({ allowBrainExecute: e.target.checked }),
         }),

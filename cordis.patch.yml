@@ -7,6 +7,8 @@
         model: ''
         effort: ''
         enabledByDefault: true
+        directPlan: true
+        allowPlanDshWrite: false
         allowBrainExecute: true
         requireReview: true
         maxReviewRounds: 3

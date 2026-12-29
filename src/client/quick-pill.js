@@ -58,6 +58,13 @@ function QuickPill(props) {
             }, isActive ? '已开启（点此关闭）' : '已关闭（点此开启）'),
           ),
           h('div', { className: 'ab-row' },
+            h('span', null, '发消息直达 agy 编排'),
+            h('button', {
+              className: `ab-btn ${(snap?.session?.directPlan !== false) ? 'ab-btn-primary' : ''}`,
+              onClick: () => sharedBrainStore?.saveConfig({ scope: 'session', sessionId: sid, directPlan: !(snap?.session?.directPlan !== false) }),
+            }, (snap?.session?.directPlan !== false) ? '直达开启' : '按需调用'),
+          ),
+          h('div', { className: 'ab-row' },
             h('span', null, '允许大脑临时出手'),
             h('button', {
               className: `ab-btn ${allowExec ? 'ab-btn-ok' : ''}`,

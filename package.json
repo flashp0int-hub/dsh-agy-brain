@@ -1,8 +1,8 @@
 {
   "name": "dsh-agy-brain",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "description": "反重力决策大脑：合规调用本机谷歌官方 agy CLI 作为决策大脑（规划、验收、按需出手），DSH 自选模型负责执行。默认开启可随时开关、极简单模型、右侧实时思考面板+主对话留档、防 DSH 升级崩溃、内置 GitHub 一键更新。",
+  "description": "反重力决策大脑：发消息直达本机谷歌官方 agy 规划编排（遵循 DSH 指令约束、安全桥接调用 DSH 工具），编排完直接交由 DSH 自选模型执行。全程在主对话流可见，防 DSH 升级崩溃，内置 GitHub 一键更新。",
   "license": "MIT",
   "author": "flashp0int-hub",
   "homepage": "https://github.com/flashp0int-hub/dsh-agy-brain#readme",

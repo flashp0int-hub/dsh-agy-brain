@@ -24,6 +24,8 @@ export function readGlobal(cfg) {
     model: String(cfg?.model ?? '').trim(),
     effort: String(cfg?.effort ?? '').trim(),
     enabledByDefault: cfg?.enabledByDefault !== false,
+    directPlan: cfg?.directPlan !== false,
+    allowPlanDshWrite: cfg?.allowPlanDshWrite === true,
     allowBrainExecute: cfg?.allowBrainExecute !== false,
     requireReview: cfg?.requireReview !== false,
     maxReviewRounds: Math.max(1, Math.min(10, Number(cfg?.maxReviewRounds ?? 3) || 3)),
@@ -74,6 +76,8 @@ export function mountConfigRuntime(ctx, config = {}) {
     return {
       active,
       activeSource,
+      directPlan: typeof s.directPlan === 'boolean' ? s.directPlan : g.directPlan,
+      allowPlanDshWrite: g.allowPlanDshWrite,
       allowExecute,
       allowExecuteSource: typeof s.allowExecute === 'boolean' ? 'session' : 'default',
       model: g.model,
@@ -133,9 +137,11 @@ export function mountConfigRuntime(ctx, config = {}) {
     if (scope === 'session') {
       const patch = {}
       if (typeof body.active === 'boolean') patch.enabled = body.active
+      if (typeof body.directPlan === 'boolean') patch.directPlan = body.directPlan
       if (typeof body.allowExecute === 'boolean') patch.allowExecute = body.allowExecute
       if (body.resetSessionOverrides === true) {
         patch.enabled = undefined
+        patch.directPlan = undefined
         patch.allowExecute = undefined
       }
       store.patchSession(sessionId, patch)
@@ -149,6 +155,8 @@ export function mountConfigRuntime(ctx, config = {}) {
       if (e === '' || AGY_EFFORTS.includes(e)) patch.effort = e
     }
     if (typeof body.enabledByDefault === 'boolean') patch.enabledByDefault = body.enabledByDefault
+    if (typeof body.directPlan === 'boolean') patch.directPlan = body.directPlan
+    if (typeof body.allowPlanDshWrite === 'boolean') patch.allowPlanDshWrite = body.allowPlanDshWrite
     if (typeof body.allowBrainExecute === 'boolean') patch.allowBrainExecute = body.allowBrainExecute
     if (typeof body.requireReview === 'boolean') patch.requireReview = body.requireReview
     if (body.maxReviewRounds !== undefined) {

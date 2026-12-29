@@ -20,6 +20,7 @@ const MODULES = [
   'api',
   'store',
   'live-panel',
+  'live-banner',
   'tool-card',
   'settings-card',
   'quick-pill',

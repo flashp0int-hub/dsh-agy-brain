@@ -334,6 +334,7 @@ window.__ModuleLoader__.load({
 
     // --- formatters.js ---
     function kindLabel(kind) {
+      if (kind === 'plan') return '直达规划编排'
       if (kind === 'ask') return '快速咨询'
       if (kind === 'review') return '验收把关'
       if (kind === 'execute') return '临时出手'
@@ -951,6 +952,112 @@ window.__ModuleLoader__.load({
       )
     }
 
+    // --- live-banner.js ---
+    /**
+     * 主对话流内嵌实时条（挂载于 conversation.input.dock）：
+     * 不用点开右侧栏，也能直接在对话流里看到 agy 的规划编排进度、调用过的 DSH 工具和实时输出。
+     */
+    function LiveDockBanner(props) {
+      const sid = props.sessionId || ''
+      const storeState = useBrainStore(sid)
+      const snap = storeState.status
+      const [expanded, setExpanded] = React.useState(false)
+
+      if (!snap || snap.session?.active === false) return null
+      const activeId = snap.trace?.activeCallId
+      const calls = snap.trace?.calls || []
+      const activeCall = activeId ? calls.find(c => c.id === activeId) : null
+      const gate = snap.gate
+      const hasGatePending = Boolean(gate && !gate.accepted && (gate.dirtyCwds?.length > 0 || gate.unresolved?.length > 0))
+
+      // 平时空闲且无待验收改动时不占空间，保持对话流清爽
+      if (!activeCall && !hasGatePending) return null
+
+      if (activeCall) {
+        const recentTools = (activeCall.events || []).filter(e => e.kind === 'tool').slice(-3)
+        const preview = (activeCall.outputText || activeCall.thinkingText || '').replace(/\s+/g, ' ').trim().slice(-140)
+        return h('div', {
+          className: 'ab-root ab-card',
+          style: {
+            margin: '0 0 6px 0',
+            padding: '8px 10px',
+            borderColor: 'rgba(37, 99, 235, 0.45)',
+            background: 'rgba(37, 99, 235, 0.08)',
+          },
+        },
+          h('div', { className: 'ab-row' },
+            h('div', { className: 'ab-title', style: { fontSize: '12px' } },
+              h('span', { className: 'ab-dot ab-dot-pulse', style: { color: '#3b82f6' } }),
+              `反重力大脑正在${kindLabel(activeCall.kind)}`,
+              h('span', { className: 'ab-sub' }, `${formatMs(activeCall.durationMs)} · ${activeCall.model || 'CLI默认'}`),
+            ),
+            h('div', { style: { display: 'flex', gap: '5px' } },
+              h('button', {
+                className: 'ab-btn',
+                style: { padding: '2px 7px', fontSize: '11px' },
+                onClick: () => setExpanded(v => !v),
+              }, expanded ? '收起' : '看详情'),
+              h('button', {
+                className: 'ab-btn',
+                style: { padding: '2px 7px', fontSize: '11px' },
+                onClick: () => sharedBrainStore?.openRightSidebar(),
+              }, '右侧大屏'),
+              h('button', {
+                className: 'ab-btn ab-btn-danger',
+                style: { padding: '2px 7px', fontSize: '11px' },
+                onClick: () => sharedBrainStore?.runAction('abort', sid),
+              }, '中止'),
+            ),
+          ),
+          recentTools.length > 0
+            ? h('div', { className: 'ab-sub', style: { marginTop: '4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
+                `步骤：${recentTools.map(t => `${t.toolName}${t.summary ? `(${t.summary})` : ''}`).join(' → ')}`,
+              )
+            : null,
+          preview && !expanded
+            ? h('div', { className: 'ab-sub', style: { marginTop: '3px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, preview)
+            : null,
+          expanded
+            ? h('pre', {
+                className: 'ab-pre',
+                style: { marginTop: '6px', maxHeight: '180px', overflowY: 'auto' },
+              }, [activeCall.thinkingText ? `【思考】\n${activeCall.thinkingText}` : '', activeCall.outputText].filter(Boolean).join('\n\n') || '等待输出…')
+            : null,
+        )
+      }
+
+      return h('div', {
+        className: 'ab-root ab-card',
+        style: {
+          margin: '0 0 6px 0',
+          padding: '6px 10px',
+          borderColor: gate?.verdict === 'fail' ? 'rgba(220, 38, 38, 0.4)' : 'rgba(217, 119, 6, 0.4)',
+          background: gate?.verdict === 'fail' ? 'rgba(220, 38, 38, 0.06)' : 'rgba(217, 119, 6, 0.06)',
+        },
+      },
+        h('div', { className: 'ab-row' },
+          h('div', { className: 'ab-sub', style: { display: 'flex', alignItems: 'center', gap: '6px' } },
+            h(Icon, { name: 'shield', size: 12 }),
+            gate?.verdict === 'fail'
+              ? `验收未通过（第 ${gate.rounds} 轮）：${gate.summary || '存在待修复问题'}`
+              : '工作区有新改动，待反重力大脑验收',
+          ),
+          h('div', { style: { display: 'flex', gap: '5px' } },
+            h('button', {
+              className: 'ab-btn',
+              style: { padding: '2px 7px', fontSize: '11px' },
+              onClick: () => sharedBrainStore?.openRightSidebar(),
+            }, '查看详情'),
+            h('button', {
+              className: 'ab-btn ab-btn-ok',
+              style: { padding: '2px 7px', fontSize: '11px' },
+              onClick: () => sharedBrainStore?.runAction('accept', sid),
+            }, '一键放行'),
+          ),
+        ),
+      )
+    }
+
     // --- tool-card.js ---
     /**
      * 主对话折叠留档卡片（双保险）：
@@ -1141,6 +1248,22 @@ window.__ModuleLoader__.load({
           h('label', { className: 'ab-switch' },
             h('input', {
               type: 'checkbox',
+              checked: g.directPlan !== false,
+              onChange: e => doSave({ directPlan: e.target.checked }),
+            }),
+            h('span', null, '发消息直达 agy 规划编排（自动遵守 DSH 指令、安全调用 DSH 只读工具，编排完交由 DSH 所选模型执行）'),
+          ),
+          h('label', { className: 'ab-switch' },
+            h('input', {
+              type: 'checkbox',
+              checked: g.allowPlanDshWrite === true,
+              onChange: e => doSave({ allowPlanDshWrite: e.target.checked }),
+            }),
+            h('span', null, '【安全开关·默认关】允许 agy 在规划阶段调用 DSH 的写入 / 命令类敏感工具'),
+          ),
+          h('label', { className: 'ab-switch' },
+            h('input', {
+              type: 'checkbox',
               checked: g.allowBrainExecute !== false,
               onChange: e => doSave({ allowBrainExecute: e.target.checked }),
             }),
@@ -1312,6 +1435,13 @@ window.__ModuleLoader__.load({
                 }, isActive ? '已开启（点此关闭）' : '已关闭（点此开启）'),
               ),
               h('div', { className: 'ab-row' },
+                h('span', null, '发消息直达 agy 编排'),
+                h('button', {
+                  className: `ab-btn ${(snap?.session?.directPlan !== false) ? 'ab-btn-primary' : ''}`,
+                  onClick: () => sharedBrainStore?.saveConfig({ scope: 'session', sessionId: sid, directPlan: !(snap?.session?.directPlan !== false) }),
+                }, (snap?.session?.directPlan !== false) ? '直达开启' : '按需调用'),
+              ),
+              h('div', { className: 'ab-row' },
                 h('span', null, '允许大脑临时出手'),
                 h('button', {
                   className: `ab-btn ${allowExec ? 'ab-btn-ok' : ''}`,
@@ -1394,6 +1524,14 @@ window.__ModuleLoader__.load({
           order: -12,
           inject: sessionId => ({ sessionId }),
         }, props => wrapSafe('标题栏开关', h(QuickPill, { sessionId: props?.sessionId }))))
+
+        // 2.5 主对话流内嵌实时编排进度条（无需打开右侧栏也能在对话流看到直达编排状态）
+        trySlot('conversation.input.dock', () => ctx.slots.register({
+          name: 'conversation.input.dock',
+          id: 'agy-brain-live-dock',
+          order: 5,
+          inject: sessionId => ({ sessionId }),
+        }, props => wrapSafe('主对话实时进度条', h(LiveDockBanner, { sessionId: props?.sessionId }))))
 
         // 3. 主对话折叠留档卡片（双保险：即使未来右侧栏改版，主对话仍可查看完整思考与输出）
         for (const toolName of ['agy_decide', 'agy_review', 'agy_execute']) {

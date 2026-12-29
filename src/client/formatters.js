@@ -1,4 +1,5 @@
 function kindLabel(kind) {
+  if (kind === 'plan') return '直达规划编排'
   if (kind === 'ask') return '快速咨询'
   if (kind === 'review') return '验收把关'
   if (kind === 'execute') return '临时出手'

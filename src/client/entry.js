@@ -51,6 +51,14 @@ const clientModule = {
       inject: sessionId => ({ sessionId }),
     }, props => wrapSafe('标题栏开关', h(QuickPill, { sessionId: props?.sessionId }))))
 
+    // 2.5 主对话流内嵌实时编排进度条（无需打开右侧栏也能在对话流看到直达编排状态）
+    trySlot('conversation.input.dock', () => ctx.slots.register({
+      name: 'conversation.input.dock',
+      id: 'agy-brain-live-dock',
+      order: 5,
+      inject: sessionId => ({ sessionId }),
+    }, props => wrapSafe('主对话实时进度条', h(LiveDockBanner, { sessionId: props?.sessionId }))))
+
     // 3. 主对话折叠留档卡片（双保险：即使未来右侧栏改版，主对话仍可查看完整思考与输出）
     for (const toolName of ['agy_decide', 'agy_review', 'agy_execute']) {
       trySlot('tool.call.toolview', () => ctx.slots.register({

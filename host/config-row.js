@@ -22,6 +22,14 @@ export const Config = z.object({
     .default(true)
     .volatile()
     .description('新建对话是否默认自动开启反重力决策大脑。'),
+  directPlan: z.boolean()
+    .default(true)
+    .volatile()
+    .description('发消息第一棒是否直接交给 agy 规划编排（遵循 DSH 指令、安全调用 DSH 只读工具），编排完再交由 DSH 所选模型执行。'),
+  allowPlanDshWrite: z.boolean()
+    .default(false)
+    .volatile()
+    .description('安全开关（默认关闭）：是否允许 agy 在规划阶段调用 DSH 的写入/命令类敏感工具。'),
   allowBrainExecute: z.boolean()
     .default(true)
     .volatile()
