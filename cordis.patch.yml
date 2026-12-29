@@ -1,0 +1,20 @@
+# 反重力决策大脑（Host 跨模式配置包补丁）
+# 不修改 DSH 原生模式预设，任何对话预设（Standard / PTC / Creator / Minimal 等）均可叠加使用。
+- insert:
+    - id: agy-brain-config
+      name: 'dsh-agy-brain'
+      config:
+        model: ''
+        effort: ''
+        enabledByDefault: true
+        allowBrainExecute: true
+        requireReview: true
+        maxReviewRounds: 3
+        proxy: ''
+        agyCommand: ''
+    - id: agy-brain-runtime
+      name: 'dsh-agy-brain/runtime'
+      config:
+        reuseConversations: true
+        maxConversationTurns: 12
+        printTimeoutMs: 300000
